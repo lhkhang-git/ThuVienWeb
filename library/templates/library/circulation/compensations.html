@@ -1,0 +1,88 @@
+{% extends "library/base.html" %}
+
+{% block title %}Theo dõi bồi thường — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Xác nhận hoàn tất bồi thường</h1>
+
+<search>
+  <form method="get" action="{% url 'compensation_list' %}" class="card card-body mb-4" aria-label="Lọc danh sách bồi thường">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label for="id_q" class="form-label">MSSV/MSGV hoặc họ tên độc giả</label>
+        <input type="search" id="id_q" name="q" value="{{ q }}" class="form-control" spellcheck="false" enterkeyhint="search">
+      </div>
+      <div class="col-md-4">
+        <label for="id_trang_thai" class="form-label">Trạng thái nghĩa vụ</label>
+        <select id="id_trang_thai" name="trang_thai" class="form-select">
+          <option value="">Tất cả</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if trang_thai == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Lọc</button>
+        <a href="{% url 'compensation_list' %}" class="btn btn-outline-secondary">Xóa lọc</a>
+      </div>
+    </div>
+  </form>
+</search>
+
+{% if comps %}
+  <div tabindex="0" role="region" aria-labelledby="comps-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-hover align-middle app-responsive-table">
+      <caption id="comps-caption">Danh sách nghĩa vụ bồi thường ({{ comps|length }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">Mã BT</th>
+          <th scope="col">Độc giả</th>
+          <th scope="col">Tài liệu / Bản sao</th>
+          <th scope="col">Hình thức &amp; Số tiền</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in comps %}
+          <tr>
+            <th scope="row">#{{ c.pk }}</th>
+            <td data-label="Độc giả">
+              {{ c.vi_pham.lich_su.doc_gia.nguoi_dung.ho_ten }}
+              (<code>{{ c.vi_pham.lich_su.doc_gia.ma_so_sv_gv }}</code>)
+            </td>
+            <td data-label="Tài liệu / Bản sao">
+              {{ c.vi_pham.lich_su.ban_sao.dau_tai_lieu.ten_tai_lieu }}
+              (<code>{{ c.vi_pham.lich_su.ban_sao_id }}</code>)
+            </td>
+            <td data-label="Hình thức &amp; Số tiền">
+              {{ c.hinh_thuc }}
+              {% if c.so_tien is not None %}— <strong>{{ c.so_tien }} đ</strong>{% endif %}
+            </td>
+            <td data-label="Trạng thái">
+              {% if c.trang_thai == "Đã hoàn tất" %}
+                <span class="badge text-bg-success">Đã hoàn tất</span>
+                <div class="small text-muted">{{ c.ngay_xac_nhan|date:"d/m/Y H:i" }}</div>
+              {% else %}
+                <span class="badge text-bg-warning">Chưa hoàn tất</span>
+              {% endif %}
+            </td>
+            <td data-label="Thao tác">
+              {% if c.trang_thai == "Chưa hoàn tất" %}
+                <form method="post" action="{% url 'compensation_complete' c.pk %}" class="m-0">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-success">Xác nhận hoàn tất</button>
+                </form>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-secondary" role="status">Không có bản ghi bồi thường nào.</div>
+{% endif %}
+{% endblock %}

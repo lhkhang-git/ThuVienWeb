@@ -1,0 +1,148 @@
+{% extends "library/base.html" %}
+
+{% block title %}Xác nhận trả bản sao {{ loan.ban_sao_id }} — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Kiểm tra &amp; Xác nhận trả sách</h1>
+  <a href="{% url 'return_lookup' %}" class="btn btn-outline-secondary btn-sm">Quay lại</a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-3">Bản sao / Đầu sách</dt>
+      <dd class="col-sm-9">
+        <code>{{ loan.ban_sao_id }}</code> — <strong>{{ loan.ban_sao.dau_tai_lieu.ten_tai_lieu }}</strong>
+        (Giá tài liệu: {{ loan.ban_sao.dau_tai_lieu.gia_tai_lieu }} đồng; bồi thường tiền 120% ước tính: {{ estimated_comp_amount }} đồng)
+      </dd>
+
+      <dt class="col-sm-3">Độc giả</dt>
+      <dd class="col-sm-9">
+        {{ loan.doc_gia.nguoi_dung.ho_ten }} (<code>{{ loan.doc_gia.ma_so_sv_gv }}</code>) ·
+        Điểm uy tín hiện tại: <strong>{{ loan.doc_gia.diem_uy_tin }}</strong>
+      </dd>
+
+      <dt class="col-sm-3">Ngày mượn / Hạn trả</dt>
+      <dd class="col-sm-9">
+        {{ loan.ngay_muon|date:"d/m/Y" }} → {{ loan.han_tra|date:"d/m/Y" }}
+        {% if overdue_days > 0 %}
+          <span class="badge text-bg-danger ms-2">Trả trễ {{ overdue_days }} ngày (hệ thống tự ghi nhận trừ điểm trễ hạn)</span>
+        {% else %}
+          <span class="badge text-bg-success ms-2">Đúng hạn</span>
+        {% endif %}
+      </dd>
+    </dl>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white fw-semibold">Đánh giá tình trạng tài liệu và xác nhận trả</div>
+  <div class="card-body">
+    <form
+      method="post"
+      data-return-form
+      data-server-damaged="{% if form.return_state.value == 'damaged' or form.damage_type.value or form.damage_points.errors or form.damage_type.errors or form.compensation_method.errors %}1{% else %}0{% endif %}"
+    >
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6 fw-semibold mb-2">{{ form.return_state.label }}</legend>
+        <div class="d-flex flex-wrap gap-4">
+          {% for choice in form.return_state %}
+            <div class="form-check">
+              {{ choice.tag }}
+              <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+            </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div
+        id="damage-assessment-panel"
+        class="border rounded p-3 mb-4{% if form.return_state.value != 'damaged' and not form.damage_type.value and not form.damage_points.errors and not form.damage_type.errors and not form.compensation_method.errors %} d-none{% endif %}"
+        data-damage-panel
+        {% if form.return_state.value != 'damaged' and not form.damage_type.value and not form.damage_points.errors and not form.damage_type.errors and not form.compensation_method.errors %}hidden{% endif %}
+      >
+        <h2 class="h6 fw-semibold mb-3">Đánh giá tình trạng tài liệu</h2>
+
+        <fieldset class="mb-3">
+          <legend class="form-label fs-6 mb-2">{{ form.damage_type.label }} <span class="text-danger" aria-hidden="true">*</span></legend>
+          {% for choice in form.damage_type %}
+            <div class="form-check">
+              {{ choice.tag }}
+              <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+            </div>
+          {% endfor %}
+          {% if form.damage_type.errors %}
+            <div class="invalid-feedback d-block mt-1" role="alert">{{ form.damage_type.errors.0 }}</div>
+          {% endif %}
+        </fieldset>
+
+        <div data-points-group class="d-none" hidden>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="{{ form.damage_points.id_for_label }}" class="form-label">
+                {{ form.damage_points.label }} <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              {{ form.damage_points }}
+              <div class="form-text" data-points-hint>Nhập từ 1 đến 10 điểm.</div>
+              <div class="form-text text-warning-emphasis" data-points-clamp-note aria-live="polite"></div>
+              {% if form.damage_points.errors %}
+                <div class="invalid-feedback d-block" role="alert">{{ form.damage_points.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div data-fixed-points-note class="d-none" hidden>
+          <div class="alert alert-warning small py-2 mb-3" role="status">
+            Mức trừ điểm cố định: <strong>50 điểm uy tín</strong>.
+          </div>
+        </div>
+
+        <div data-comp-group class="d-none" hidden>
+          <div class="row g-3 mb-3 align-items-end">
+            <div class="col-md-6">
+              <label for="{{ form.compensation_method.id_for_label }}" class="form-label">
+                {{ form.compensation_method.label }} <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              {{ form.compensation_method }}
+              {% if form.compensation_method.errors %}
+                <div class="invalid-feedback d-block" role="alert">{{ form.compensation_method.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <div class="form-check mb-2">
+                {{ form.paid_immediately }}
+                <label class="form-check-label" for="{{ form.paid_immediately.id_for_label }}">{{ form.paid_immediately.label }}</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div data-repair-group class="d-none" hidden>
+          <div class="form-check mb-3">
+            {{ form.needs_repair }}
+            <label class="form-check-label" for="{{ form.needs_repair.id_for_label }}">{{ form.needs_repair.label }}</label>
+          </div>
+        </div>
+
+        <div>
+          <label for="{{ form.damage_description.id_for_label }}" class="form-label">{{ form.damage_description.label }}</label>
+          {{ form.damage_description }}
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Xác nhận trả sách</button>
+        <a href="{% url 'return_lookup' %}" class="btn btn-outline-secondary">Hủy</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

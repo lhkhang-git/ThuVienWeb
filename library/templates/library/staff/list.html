@@ -1,0 +1,92 @@
+{% extends "library/base.html" %}
+
+{% block title %}Quản lý tài khoản nhân viên — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Quản lý tài khoản nhân viên</h1>
+  <div class="d-flex gap-2">
+    <a href="{% url 'role_matrix' %}" class="btn btn-outline-secondary">Bảng phân quyền</a>
+    <a href="{% url 'staff_create' %}" class="btn btn-primary">+ Thêm nhân viên</a>
+  </div>
+</div>
+
+<form method="get" class="card card-body mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label for="id_q" class="form-label">Từ khóa (mã đăng nhập hoặc họ tên)</label>
+      <input
+        type="search"
+        id="id_q"
+        name="q"
+        value="{{ q }}"
+        class="form-control"
+        placeholder="Nhập mã nhân viên hoặc họ tên..."
+        enterkeyhint="search"
+      >
+    </div>
+    <div class="col-md-3">
+      <label for="id_vai_tro" class="form-label">Vai trò</label>
+      <select id="id_vai_tro" name="vai_tro" class="form-select">
+        <option value="">Tất cả vai trò</option>
+        {% for val, label in role_choices %}
+          <option value="{{ val }}" {% if role_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label for="id_trang_thai" class="form-label">Trạng thái</label>
+      <select id="id_trang_thai" name="trang_thai" class="form-select">
+        <option value="">Tất cả trạng thái</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-outline-primary">Lọc</button>
+      <a href="{% url 'staff_list' %}" class="btn btn-outline-secondary">Đặt lại</a>
+    </div>
+  </div>
+</form>
+
+{% if staff_members %}
+  <div tabindex="0" role="region" aria-labelledby="staff-table-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-hover align-middle app-responsive-table">
+      <caption id="staff-table-caption">Danh sách tài khoản nhân viên ({{ staff_members|length }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">Tên đăng nhập</th>
+          <th scope="col">Họ tên</th>
+          <th scope="col">Vai trò</th>
+          <th scope="col">Ngày gán vai trò</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in staff_members %}
+          <tr>
+            <th scope="row">{{ s.nguoi_dung.ten_dang_nhap }}</th>
+            <td data-label="Họ tên">{{ s.nguoi_dung.ho_ten }}</td>
+            <td data-label="Vai trò">{{ s.vai_tro }}</td>
+            <td data-label="Ngày gán vai trò">{{ s.ngay_gan_vai_tro|date:"d/m/Y" }}</td>
+            <td data-label="Trạng thái">
+              {% if s.nguoi_dung.trang_thai_tai_khoan == "Đang hoạt động" %}
+                <span class="badge text-bg-success">{{ s.nguoi_dung.trang_thai_tai_khoan }}</span>
+              {% else %}
+                <span class="badge text-bg-secondary">{{ s.nguoi_dung.trang_thai_tai_khoan }}</span>
+              {% endif %}
+            </td>
+            <td data-label="Thao tác">
+              <a href="{% url 'staff_detail' s.pk %}" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-secondary" role="status">Không tìm thấy nhân viên phù hợp.</div>
+{% endif %}
+{% endblock %}

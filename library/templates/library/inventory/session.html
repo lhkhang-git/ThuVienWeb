@@ -1,0 +1,133 @@
+{% extends "library/base.html" %}
+
+{% block title %}Biên bản kiểm kê #{{ audit.pk }} — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Biên bản kiểm kê #{{ audit.pk }} ({{ audit.trang_thai }})</h1>
+    <p class="text-muted mb-0">
+      Loại: <strong>{{ audit.loai_kiem_ke }}</strong> · Phạm vi: <strong>{{ audit.pham_vi }}</strong> ·
+      Người kiểm: {{ audit.nhan_vien.nguoi_dung.ho_ten }}
+    </p>
+  </div>
+  <a href="{% url 'inventory_list' %}" class="btn btn-outline-secondary btn-sm">Danh sách kiểm kê</a>
+</div>
+
+{% if not is_draft %}
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="card card-body text-center"><div class="small text-muted">Tổng số kiểm</div><div class="fs-4 fw-bold">{{ audit.tong_so_kiem }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-body text-center"><div class="small text-muted">Khớp</div><div class="fs-4 fw-bold text-success">{{ audit.so_khop }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-body text-center"><div class="small text-muted">Thất lạc mới</div><div class="fs-4 fw-bold text-danger">{{ audit.so_that_lac }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-body text-center"><div class="small text-muted">Sai lệch</div><div class="fs-4 fw-bold text-warning">{{ audit.so_sai_lech }}</div></div></div>
+  </div>
+{% else %}
+  <div class="row g-3 mb-4">
+    <div class="col-lg-7">
+      <div class="card h-100">
+        <div class="card-header bg-white fw-semibold">Quét / Nhập mã bản sao thực tế trên kệ</div>
+        <div class="card-body">
+          <form method="post" action="{% url 'inventory_scan' audit.pk %}">
+            {% csrf_token %}
+            <div class="mb-2">
+              <label for="{{ scan_form.ma_ban_sao.id_for_label }}" class="form-label">{{ scan_form.ma_ban_sao.label }}</label>
+              {{ scan_form.ma_ban_sao }}
+            </div>
+            <div class="form-check mb-2">
+              {{ scan_form.sai_lech }}
+              <label class="form-check-label" for="{{ scan_form.sai_lech.id_for_label }}">{{ scan_form.sai_lech.label }}</label>
+            </div>
+            <div class="mb-3">
+              <label for="{{ scan_form.ghi_chu.id_for_label }}" class="form-label">{{ scan_form.ghi_chu.label }}</label>
+              {{ scan_form.ghi_chu }}
+            </div>
+            <button type="submit" class="btn btn-primary">Ghi nhận đã kiểm</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card h-100 border-primary">
+        <div class="card-header bg-white fw-semibold">Chốt hoặc hủy đợt kiểm kê</div>
+        <div class="card-body d-flex flex-column justify-content-between">
+          <p class="small text-muted">
+            Khi xác nhận lập biên bản: các bản sao chưa quét trong danh sách dự kiến (trừ bản sao đã Thất lạc từ trước) sẽ chuyển sang trạng thái <strong>Thất lạc</strong>. Nếu hủy, toàn bộ trạng thái bản sao giữ nguyên.
+          </p>
+          <div class="d-flex gap-2">
+            <form method="post" action="{% url 'inventory_confirm' audit.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-success">Xác nhận lập biên bản</button>
+            </form>
+            <form method="post" action="{% url 'inventory_cancel' audit.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger">Hủy đợt kiểm kê</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<h2 class="h5 mb-2">Bản sao đã ghi nhận trong biên bản ({{ details|length }})</h2>
+<div tabindex="0" role="region" aria-labelledby="scanned-caption" class="table-responsive app-table-wrapper mb-4">
+  <table class="table table-hover align-middle app-responsive-table">
+    <caption id="scanned-caption">Chi tiết kiểm kê ({{ details|length }})</caption>
+    <thead>
+      <tr>
+        <th scope="col">Mã bản sao</th>
+        <th scope="col">Tên tài liệu</th>
+        <th scope="col">Vị trí</th>
+        <th scope="col">Kết quả</th>
+        <th scope="col">Ghi chú</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in details %}
+        <tr>
+          <th scope="row"><code>{{ d.ban_sao_id }}</code></th>
+          <td data-label="Tên tài liệu">{{ d.ban_sao.dau_tai_lieu.ten_tai_lieu }}</td>
+          <td data-label="Vị trí">{{ d.ban_sao.vi_tri_luu_tru }}</td>
+          <td data-label="Kết quả">{{ d.ket_qua }}</td>
+          <td data-label="Ghi chú">{{ d.ghi_chu|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-muted text-center py-3">Chưa quét bản sao nào.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_draft and unscanned %}
+  <h2 class="h5 mb-2">Danh sách dự kiến chưa quét ({{ unscanned|length }})</h2>
+  <div tabindex="0" role="region" aria-labelledby="unscanned-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-sm align-middle app-responsive-table">
+      <caption id="unscanned-caption">Bản sao trong phạm vi chưa quét ({{ unscanned|length }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">Mã bản sao</th>
+          <th scope="col">Tên tài liệu</th>
+          <th scope="col">Vị trí kệ</th>
+          <th scope="col">Trạng thái hiện tại</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in unscanned %}
+          <tr>
+            <th scope="row"><code>{{ c.ma_ban_sao }}</code></th>
+            <td data-label="Tên tài liệu">{{ c.dau_tai_lieu.ten_tai_lieu }}</td>
+            <td data-label="Vị trí kệ">{{ c.vi_tri_luu_tru }}</td>
+            <td data-label="Trạng thái">
+              {{ c.trang_thai }}
+              {% if c.trang_thai == previously_lost_status %}
+                <span class="badge text-bg-secondary">Thất lạc từ trước (không tính mới)</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

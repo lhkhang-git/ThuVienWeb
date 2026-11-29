@@ -1,0 +1,152 @@
+{% extends "library/base.html" %}
+
+{% block title %}Báo cáo thống kê — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Báo cáo thống kê</h1>
+
+<search>
+  <form method="get" action="{% url 'reports' %}" class="card card-body mb-4" aria-label="Chọn loại báo cáo và khoảng thời gian">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label for="id_loai" class="form-label">Loại báo cáo</label>
+        <select id="id_loai" name="loai" class="form-select">
+          {% for code, label in available_reports %}
+            <option value="{{ code }}" {% if loai == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="id_tu_ngay" class="form-label">Từ ngày (dùng cho BC-02, BC-03)</label>
+        <input type="date" id="id_tu_ngay" name="tu_ngay" value="{{ tu_ngay }}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label for="id_den_ngay" class="form-label">Đến ngày (dùng cho BC-02, BC-03)</label>
+        <input type="date" id="id_den_ngay" name="den_ngay" value="{{ den_ngay }}" class="form-control">
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Xem báo cáo</button>
+      </div>
+    </div>
+  </form>
+</search>
+
+{% if data %}
+  {% if loai == "BC-01" %}
+    <h2 class="h5 mb-3">BC-01: Tình trạng tài nguyên</h2>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Đầu sách đang lưu hành</div><div class="fs-4 fw-bold text-success">{{ data.titles_active }}</div></div></div>
+      <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Đầu sách ngừng lưu hành</div><div class="fs-4 fw-bold text-secondary">{{ data.titles_discontinued }}</div></div></div>
+      <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Tổng số bản sao</div><div class="fs-4 fw-bold">{{ data.total_copies }}</div></div></div>
+      <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Tỉ lệ tạm ngưng / thất lạc</div><div class="fs-4 fw-bold text-danger">{{ data.ratio_pct }}%</div></div></div>
+    </div>
+    <div tabindex="0" role="region" aria-labelledby="bc01-caption" class="table-responsive app-table-wrapper">
+      <table class="table table-bordered app-responsive-table">
+        <caption id="bc01-caption">Phân bố bản sao theo 7 trạng thái</caption>
+        <thead><tr><th scope="col">Trạng thái bản sao</th><th scope="col">Số lượng</th></tr></thead>
+        <tbody>
+          {% for st, cnt in data.copy_counts.items %}
+            <tr><th scope="row">{{ st }}</th><td data-label="Số lượng">{{ cnt }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif loai == "BC-02" %}
+    <h2 class="h5 mb-3">BC-02: Kết quả kiểm kê</h2>
+    <div tabindex="0" role="region" aria-labelledby="bc02-caption" class="table-responsive app-table-wrapper">
+      <table class="table table-bordered app-responsive-table">
+        <caption id="bc02-caption">Danh sách biên bản đã lập ({{ data.audits|length }})</caption>
+        <thead>
+          <tr>
+            <th scope="col">Biên bản</th>
+            <th scope="col">Loại &amp; Phạm vi</th>
+            <th scope="col">Ngày kiểm kê</th>
+            <th scope="col">Tổng kiểm</th>
+            <th scope="col">Khớp</th>
+            <th scope="col">Thất lạc</th>
+            <th scope="col">Sai lệch</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in data.audits %}
+            <tr>
+              <th scope="row">#{{ a.pk }}</th>
+              <td data-label="Loại &amp; Phạm vi">{{ a.loai_kiem_ke }} — {{ a.pham_vi }}</td>
+              <td data-label="Ngày">{{ a.ngay_kiem_ke|date:"d/m/Y" }}</td>
+              <td data-label="Tổng kiểm">{{ a.tong_so_kiem }}</td>
+              <td data-label="Khớp">{{ a.so_khop }}</td>
+              <td data-label="Thất lạc">{{ a.so_that_lac }}</td>
+              <td data-label="Sai lệch">{{ a.so_sai_lech }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted text-center py-3">Không có dữ liệu phù hợp.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif loai == "BC-03" %}
+    <h2 class="h5 mb-3">BC-03: Mượn – trả và vi phạm</h2>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Số lượt mượn</div><div class="fs-4 fw-bold">{{ data.so_luot_muon }}</div></div></div>
+      <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Số lượt trả</div><div class="fs-4 fw-bold">{{ data.so_luot_tra }}</div></div></div>
+      <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Lượt trả trễ hạn</div><div class="fs-4 fw-bold text-warning">{{ data.so_luot_tra_tre }}</div></div></div>
+      <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Hư hỏng / Mất</div><div class="fs-4 fw-bold text-danger">{{ data.so_hu_hong_mat }}</div></div></div>
+    </div>
+    <div tabindex="0" role="region" aria-labelledby="bc03-caption" class="table-responsive app-table-wrapper">
+      <table class="table table-bordered app-responsive-table">
+        <caption id="bc03-caption">Đầu sách được mượn nhiều nhất</caption>
+        <thead><tr><th scope="col">Mã đầu sách</th><th scope="col">Tên tài liệu</th><th scope="col">Tác giả</th><th scope="col">Số lượt mượn</th></tr></thead>
+        <tbody>
+          {% for row in data.top_titles %}
+            <tr>
+              <th scope="row"><code>{{ row.ban_sao__dau_tai_lieu_id }}</code></th>
+              <td data-label="Tên tài liệu">{{ row.ban_sao__dau_tai_lieu__ten_tai_lieu }}</td>
+              <td data-label="Tác giả">{{ row.ban_sao__dau_tai_lieu__tac_gia }}</td>
+              <td data-label="Số lượt mượn">{{ row.so_luot_muon }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-muted text-center py-3">Không có dữ liệu phù hợp.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif loai == "BC-04" %}
+    <h2 class="h5 mb-3">BC-04: Thống kê tài khoản</h2>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div tabindex="0" role="region" aria-labelledby="bc04-readers" class="table-responsive app-table-wrapper">
+          <table class="table table-bordered app-responsive-table">
+            <caption id="bc04-readers">Độc giả (tổng {{ data.reader_total }})</caption>
+            <thead><tr><th scope="col">Phân loại</th><th scope="col">Số lượng</th></tr></thead>
+            <tbody>
+              {% for st, cnt in data.reader_by_status.items %}
+                <tr><th scope="row">Trạng thái: {{ st }}</th><td data-label="Số lượng">{{ cnt }}</td></tr>
+              {% endfor %}
+              {% for tp, cnt in data.reader_by_type.items %}
+                <tr><th scope="row">Nhóm: {{ tp }}</th><td data-label="Số lượng">{{ cnt }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div tabindex="0" role="region" aria-labelledby="bc04-staff" class="table-responsive app-table-wrapper">
+          <table class="table table-bordered app-responsive-table">
+            <caption id="bc04-staff">Nhân viên (tổng {{ data.staff_total }})</caption>
+            <thead><tr><th scope="col">Vai trò / Trạng thái</th><th scope="col">Số lượng</th></tr></thead>
+            <tbody>
+              {% for r, cnt in data.staff_by_role.items %}
+                <tr><th scope="row">{{ r }} (Đang hoạt động)</th><td data-label="Số lượng">{{ cnt }}</td></tr>
+              {% endfor %}
+              <tr><th scope="row">Ngừng hoạt động</th><td data-label="Số lượng">{{ data.staff_inactive }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

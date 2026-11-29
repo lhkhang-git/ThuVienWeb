@@ -1,0 +1,83 @@
+{% extends "library/base.html" %}
+
+{% block title %}Lịch sử mượn – trả — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Lịch sử mượn – trả</h1>
+    <p class="text-muted mb-0">Điểm uy tín hiện tại: <strong>{{ doc_gia.diem_uy_tin }} / 100</strong></p>
+  </div>
+  <a href="{% url 'my_holds' %}" class="btn btn-outline-primary btn-sm">Xem đặt giữ chờ lấy</a>
+</div>
+
+<search>
+  <form method="get" action="{% url 'my_loan_history' %}" class="card card-body mb-4" aria-label="Lọc lịch sử mượn trả">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label for="id_trang_thai" class="form-label">Trạng thái</label>
+        <select id="id_trang_thai" name="trang_thai" class="form-select">
+          <option value="">Tất cả</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if trang_thai == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="id_tu_ngay" class="form-label">Từ ngày mượn</label>
+        <input type="date" id="id_tu_ngay" name="tu_ngay" value="{{ tu_ngay }}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label for="id_den_ngay" class="form-label">Đến ngày mượn</label>
+        <input type="date" id="id_den_ngay" name="den_ngay" value="{{ den_ngay }}" class="form-control">
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Lọc</button>
+        <a href="{% url 'my_loan_history' %}" class="btn btn-outline-secondary">Xóa lọc</a>
+      </div>
+    </div>
+  </form>
+</search>
+
+{% if loans %}
+  <div tabindex="0" role="region" aria-labelledby="my-loans-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-hover align-middle app-responsive-table">
+      <caption id="my-loans-caption">Danh sách lượt mượn – trả ({{ loans|length }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">Mã lượt</th>
+          <th scope="col">Tài liệu</th>
+          <th scope="col">Ngày mượn</th>
+          <th scope="col">Hạn trả</th>
+          <th scope="col">Ngày trả thực tế</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Chi tiết</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in loans %}
+          <tr>
+            <th scope="row">#{{ l.ma_lich_su }}</th>
+            <td data-label="Tài liệu">{{ l.ban_sao.dau_tai_lieu.ten_tai_lieu }}</td>
+            <td data-label="Ngày mượn">{{ l.ngay_muon|date:"d/m/Y" }}</td>
+            <td data-label="Hạn trả">
+              {{ l.han_tra|date:"d/m/Y" }}
+              {% if l.da_gia_han %}<span class="badge text-bg-info">Đã gia hạn</span>{% endif %}
+              {% if l.trang_thai == "Đang mượn" and l.han_tra < today %}
+                <span class="badge text-bg-danger">Quá hạn</span>
+              {% endif %}
+            </td>
+            <td data-label="Ngày trả thực tế">{{ l.ngay_tra_thuc_te|date:"d/m/Y"|default:"—" }}</td>
+            <td data-label="Trạng thái">{{ l.trang_thai }}</td>
+            <td data-label="Chi tiết">
+              <a href="{% url 'my_loan_detail' l.pk %}" class="btn btn-sm btn-outline-primary">Xem</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-secondary" role="status">Bạn chưa có lịch sử mượn – trả phù hợp.</div>
+{% endif %}
+{% endblock %}

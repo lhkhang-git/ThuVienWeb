@@ -1,0 +1,46 @@
+{% extends "library/base.html" %}
+
+{% block title %}Phân quyền theo vai trò — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Bảng phân quyền theo vai trò</h1>
+  <a href="{% url 'staff_list' %}" class="btn btn-outline-secondary btn-sm">Danh sách nhân viên</a>
+</div>
+
+<div tabindex="0" role="region" aria-labelledby="role-matrix-caption" class="table-responsive app-table-wrapper">
+  <table class="table table-bordered align-top app-responsive-table">
+    <caption id="role-matrix-caption">Quyền hạn và hạn chế của 4 vai trò trong hệ thống</caption>
+    <thead>
+      <tr>
+        <th scope="col" style="min-width: 11rem;">Vai trò</th>
+        <th scope="col">Nhóm</th>
+        <th scope="col">Quyền hạn được cấp</th>
+        <th scope="col">Hạn chế / Không được phép</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in role_permissions %}
+        <tr>
+          <th scope="row">{{ entry.vai_tro }}</th>
+          <td data-label="Nhóm">{{ entry.nhom }}</td>
+          <td data-label="Quyền hạn được cấp">
+            <ul class="mb-0 ps-3 small">
+              {% for qh in entry.quyen_han %}
+                <li>{{ qh }}</li>
+              {% endfor %}
+            </ul>
+          </td>
+          <td data-label="Hạn chế / Không được phép">
+            <ul class="mb-0 ps-3 small">
+              {% for hc in entry.han_che %}
+                <li>{{ hc }}</li>
+              {% endfor %}
+            </ul>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

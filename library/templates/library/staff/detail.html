@@ -1,0 +1,151 @@
+{% extends "library/base.html" %}
+
+{% block title %}Chi tiết nhân viên {{ staff.nguoi_dung.ten_dang_nhap }} — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ staff.nguoi_dung.ho_ten }}</h1>
+    <p class="text-muted mb-0">Tên đăng nhập: <code>{{ staff.nguoi_dung.ten_dang_nhap }}</code></p>
+  </div>
+  <a href="{% url 'staff_list' %}" class="btn btn-outline-secondary btn-sm">Quay lại danh sách</a>
+</div>
+
+{% if is_self %}
+  <div class="alert alert-info" role="alert">
+    Đây là tài khoản Quản trị viên đang đăng nhập. Bạn không thể tự đổi vai trò hoặc tự vô hiệu hóa chính mình.
+  </div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Thông tin tài khoản nhân viên</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Vai trò hiện tại</dt>
+          <dd class="col-sm-8"><strong>{{ staff.vai_tro }}</strong></dd>
+
+          <dt class="col-sm-4">Ngày gán vai trò</dt>
+          <dd class="col-sm-8">{{ staff.ngay_gan_vai_tro|date:"d/m/Y" }}</dd>
+
+          <dt class="col-sm-4">Số điện thoại</dt>
+          <dd class="col-sm-8">{{ staff.nguoi_dung.so_dien_thoai|default:"Chưa cập nhật" }}</dd>
+
+          <dt class="col-sm-4">Trạng thái tài khoản</dt>
+          <dd class="col-sm-8">{{ staff.nguoi_dung.trang_thai_tai_khoan }}</dd>
+
+          <dt class="col-sm-4">Ngày tạo</dt>
+          <dd class="col-sm-8">{{ staff.nguoi_dung.ngay_tao|date:"d/m/Y H:i" }}</dd>
+
+          <dt class="col-sm-4">Đăng nhập gần nhất</dt>
+          <dd class="col-sm-8">
+            {% if staff.nguoi_dung.dang_nhap_gan_nhat %}
+              {{ staff.nguoi_dung.dang_nhap_gan_nhat|date:"d/m/Y H:i" }}
+            {% else %}
+              Chưa đăng nhập
+            {% endif %}
+          </dd>
+        </dl>
+      </div>
+    </div>
+
+    {% if role_info %}
+      <div class="card">
+        <div class="card-header bg-white fw-semibold">Quyền hạn và hạn chế của vai trò {{ role_info.vai_tro }}</div>
+        <div class="card-body">
+          <h2 class="h6">Quyền hạn được cấp</h2>
+          <ul class="small">
+            {% for item in role_info.quyen_han %}
+              <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+          <h2 class="h6">Hạn chế / Không được phép</h2>
+          <ul class="small mb-0">
+            {% for item in role_info.han_che %}
+              <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Đổi vai trò</div>
+      <div class="card-body">
+        {% if is_inactive %}
+          <p class="text-muted small mb-0">Tài khoản đã ngừng hoạt động, không thể đổi vai trò.</p>
+        {% elif is_self %}
+          <p class="text-muted small mb-0">Không được tự đổi vai trò của chính mình.</p>
+        {% else %}
+          <form method="post" action="{% url 'staff_change_role' staff.pk %}">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label for="{{ role_form.vai_tro.id_for_label }}" class="form-label">{{ role_form.vai_tro.label }}</label>
+              {{ role_form.vai_tro }}
+            </div>
+            <button type="submit" class="btn btn-primary">Cập nhật vai trò</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Cấp lại mật khẩu</div>
+      <div class="card-body">
+        {% if is_inactive %}
+          <p class="text-muted small mb-0">Tài khoản đã ngừng hoạt động.</p>
+        {% else %}
+          <form method="post" action="{% url 'staff_reset_password' staff.pk %}" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+              <label for="id_staff_reset_pw" class="form-label">{{ reset_form.mat_khau_moi.label }}</label>
+              <div class="input-group">
+                <input
+                  type="password"
+                  name="mat_khau_moi"
+                  id="id_staff_reset_pw"
+                  class="form-control"
+                  autocomplete="new-password"
+                  minlength="8"
+                  required
+                >
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary password-toggle"
+                  data-password-toggle="id_staff_reset_pw"
+                  aria-pressed="false"
+                >
+                  Hiện
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-outline-primary">Cấp lại mật khẩu</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-danger">
+      <div class="card-header bg-white text-danger fw-semibold">Vô hiệu hóa tài khoản</div>
+      <div class="card-body">
+        {% if is_inactive %}
+          <p class="text-muted small mb-0">Tài khoản này đã ở trạng thái Ngừng hoạt động.</p>
+        {% elif is_self %}
+          <p class="text-muted small mb-0">Không được tự vô hiệu hóa chính mình.</p>
+        {% else %}
+          <p class="small text-muted">
+            Chuyển tài khoản sang trạng thái <strong>Ngừng hoạt động</strong>; toàn bộ dữ liệu lịch sử được giữ nguyên.
+          </p>
+          <form method="post" action="{% url 'staff_deactivate' staff.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger">Vô hiệu hóa tài khoản</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

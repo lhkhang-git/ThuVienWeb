@@ -1,0 +1,118 @@
+{% extends "library/base.html" %}
+
+{% block title %}{{ title.ma_dau_tai_lieu }} — {{ title.ten_tai_lieu }} — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ title.ten_tai_lieu }}</h1>
+    <p class="text-muted mb-0">
+      Mã đầu tài liệu: <code>{{ title.ma_dau_tai_lieu }}</code> ·
+      Trạng thái: <strong>{{ title.trang_thai_luu_hanh }}</strong>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'title_list' %}" class="btn btn-outline-secondary btn-sm">Danh sách đầu sách</a>
+    <a href="{% url 'title_update' title.pk %}" class="btn btn-outline-primary btn-sm">Sửa thông tin</a>
+    {% if not is_discontinued %}
+      <a href="{% url 'copy_create' title.pk %}" class="btn btn-primary btn-sm">+ Thêm bản sao</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold">Thông tin đầu tài liệu</div>
+      <div class="card-body">
+        <div class="d-flex flex-column flex-sm-row gap-4 align-items-start">
+          <div class="app-book-cover app-book-cover-detail app-cover-{{ title.cover_tone }}" aria-hidden="true">
+            <span class="app-book-cover-title">{{ title.ten_tai_lieu }}</span>
+            <span class="app-book-cover-footer">
+              <span class="app-book-cover-code">{{ title.ma_dau_tai_lieu }}</span>
+              <svg class="app-ic" width="22" height="22" aria-hidden="true"><use href="#{{ title.cover_icon }}"></use></svg>
+            </span>
+          </div>
+          <dl class="row mb-0 flex-grow-1">
+            <dt class="col-sm-4">Tác giả</dt>
+            <dd class="col-sm-8">{{ title.tac_gia }}</dd>
+
+            <dt class="col-sm-4">Thể loại</dt>
+            <dd class="col-sm-8">{{ title.the_loai }}</dd>
+
+            <dt class="col-sm-4">Nhà xuất bản</dt>
+            <dd class="col-sm-8">{{ title.nha_xuat_ban }} ({{ title.nam_xuat_ban }})</dd>
+
+            <dt class="col-sm-4">ISBN</dt>
+            <dd class="col-sm-8">{{ title.isbn|default:"Chưa cập nhật" }}</dd>
+
+            <dt class="col-sm-4">Số trang / Kích thước</dt>
+            <dd class="col-sm-8">{{ title.so_trang|default:"—" }} trang · {{ title.kich_thuoc|default:"Chưa ghi kích thước" }}</dd>
+
+            <dt class="col-sm-4">Giá tài liệu</dt>
+            <dd class="col-sm-8">{{ title.gia_tai_lieu }} đồng</dd>
+
+            <dt class="col-sm-4">Mô tả</dt>
+            <dd class="col-sm-8">{{ title.mo_ta|default:"Chưa có mô tả." }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100 border-warning">
+      <div class="card-header bg-white fw-semibold">Ngừng lưu hành</div>
+      <div class="card-body">
+        {% if is_discontinued %}
+          <p class="text-muted small mb-0">
+            Đầu tài liệu đã ở trạng thái <strong>Ngừng lưu hành</strong>. Độc giả không thể đặt mượn mới và không thể thêm bản sao mới.
+          </p>
+        {% else %}
+          <p class="small text-muted">
+            Chuyển đầu tài liệu sang <strong>Ngừng lưu hành</strong> (chỉ thực hiện khi không còn bản sao Đang mượn hoặc Chờ lấy).
+          </p>
+          <form method="post" action="{% url 'title_discontinue' title.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-warning text-dark">Ngừng lưu hành tài liệu</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div tabindex="0" role="region" aria-labelledby="title-copies-caption" class="table-responsive app-table-wrapper">
+  <table class="table table-hover align-middle app-responsive-table">
+    <caption id="title-copies-caption">Danh sách bản sao của đầu tài liệu ({{ copies|length }})</caption>
+    <thead>
+      <tr>
+        <th scope="col">Mã bản sao</th>
+        <th scope="col">Vị trí lưu trữ</th>
+        <th scope="col">Ngày nhập</th>
+        <th scope="col">Trạng thái</th>
+        <th scope="col">Ghi chú</th>
+        <th scope="col">Thao tác</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cp in copies %}
+        <tr>
+          <th scope="row"><code>{{ cp.ma_ban_sao }}</code></th>
+          <td data-label="Vị trí lưu trữ">{{ cp.vi_tri_luu_tru }}</td>
+          <td data-label="Ngày nhập">{{ cp.ngay_nhap|date:"d/m/Y" }}</td>
+          <td data-label="Trạng thái">{{ cp.trang_thai }}</td>
+          <td data-label="Ghi chú">{{ cp.ghi_chu|default:"—" }}</td>
+          <td data-label="Thao tác">
+            <a href="{% url 'copy_update' cp.pk %}" class="btn btn-sm btn-outline-primary">Cập nhật / Thu hồi</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="6" class="text-muted text-center py-3">Chưa có bản sao nào.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

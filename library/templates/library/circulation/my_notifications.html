@@ -1,0 +1,80 @@
+{% extends "library/base.html" %}
+
+{% block title %}Thông báo &amp; Đăng ký theo dõi — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Thông báo hệ thống &amp; Đăng ký theo dõi sách</h1>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <h2 class="h5 mb-2">Hộp thông báo</h2>
+    {% if notifications %}
+      <div class="list-group">
+        {% for n in notifications %}
+          <div class="list-group-item {% if n.trang_thai == 'Chưa đọc' %}list-group-item-light border-primary{% endif %}">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <span class="badge text-bg-info me-1">{{ n.loai_thong_bao }}</span>
+                {% if n.trang_thai == "Chưa đọc" %}
+                  <span class="badge text-bg-warning">Chưa đọc</span>
+                {% endif %}
+                <h3 class="h6 mt-1 mb-1">{{ n.tieu_de }}</h3>
+                <p class="small mb-1">{{ n.noi_dung }}</p>
+                <div class="text-muted small">{{ n.thoi_gian_gui|date:"d/m/Y H:i" }}</div>
+              </div>
+              {% if n.trang_thai == "Chưa đọc" %}
+                <form method="post" action="{% url 'mark_notification_read' n.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">Đánh dấu đã đọc</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="alert alert-secondary" role="status">Bạn chưa có thông báo nào.</div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <h2 class="h5 mb-2">Sách đã đăng ký nhận thông báo</h2>
+    {% if subscriptions %}
+      <div tabindex="0" role="region" aria-labelledby="subs-caption" class="table-responsive app-table-wrapper">
+        <table class="table table-hover align-middle app-responsive-table">
+          <caption id="subs-caption">Danh sách đăng ký nhận thông báo ({{ subscriptions|length }})</caption>
+          <thead>
+            <tr>
+              <th scope="col">Tài liệu</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in subscriptions %}
+              <tr>
+                <th scope="row">
+                  <a href="{% url 'catalog_detail' s.dau_tai_lieu_id %}">{{ s.dau_tai_lieu.ten_tai_lieu }}</a>
+                </th>
+                <td data-label="Trạng thái">{{ s.trang_thai }}</td>
+                <td data-label="Thao tác">
+                  {% if s.trang_thai == "Đang đăng ký" %}
+                    <form method="post" action="{% url 'cancel_subscription' s.pk %}" class="m-0">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Hủy đăng ký</button>
+                    </form>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="alert alert-secondary" role="status">Chưa có đăng ký nhận thông báo nào.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "library/base.html" %}
+
+{% block title %}Đặt giữ của tôi — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Đặt giữ của tôi</h1>
+    <p class="text-muted mb-0">
+      Hạn mức đã dùng: <strong>{{ active_usage }} / {{ quota_limit }}</strong> (gồm sách đang mượn và chờ lấy).
+    </p>
+  </div>
+  <a href="{% url 'catalog_search' %}" class="btn btn-primary btn-sm">Tra cứu để đặt thêm</a>
+</div>
+
+{% if holds %}
+  <div tabindex="0" role="region" aria-labelledby="my-holds-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-hover align-middle app-responsive-table">
+      <caption id="my-holds-caption">Danh sách yêu cầu đặt giữ của bạn ({{ holds|length }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">Mã đặt giữ</th>
+          <th scope="col">Đầu tài liệu</th>
+          <th scope="col">Thời điểm đặt</th>
+          <th scope="col">Hạn đến lấy (24h)</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in holds %}
+          <tr>
+            <th scope="row">#{{ h.ma_dat_giu }}</th>
+            <td data-label="Đầu tài liệu">
+              <a href="{% url 'catalog_detail' h.dau_tai_lieu_id %}">{{ h.dau_tai_lieu.ten_tai_lieu }}</a>
+            </td>
+            <td data-label="Thời điểm đặt">{{ h.thoi_diem_dat|date:"d/m/Y H:i" }}</td>
+            <td data-label="Hạn đến lấy">{{ h.han_den_lay|date:"d/m/Y H:i" }}</td>
+            <td data-label="Trạng thái">
+              {% if h.trang_thai == "Chờ lấy" %}
+                <span class="badge text-bg-warning">Chờ lấy</span>
+                {% if h.han_den_lay < now %}<span class="text-danger small">(Đã quá 24h)</span>{% endif %}
+              {% elif h.trang_thai == "Đã giao" %}
+                <span class="badge text-bg-success">Đã giao</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Đã hủy</span>
+                {% if h.ly_do_huy %}<span class="text-muted small">({{ h.ly_do_huy }})</span>{% endif %}
+              {% endif %}
+            </td>
+            <td data-label="Thao tác">
+              {% if h.trang_thai == "Chờ lấy" %}
+                <form method="post" action="{% url 'cancel_hold' h.pk %}" class="m-0">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Hủy đặt giữ</button>
+                </form>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-secondary" role="status">Bạn chưa có yêu cầu đặt giữ nào.</div>
+{% endif %}
+{% endblock %}

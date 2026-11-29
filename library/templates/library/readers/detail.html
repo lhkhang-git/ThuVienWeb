@@ -1,0 +1,142 @@
+{% extends "library/base.html" %}
+
+{% block title %}Hồ sơ độc giả {{ doc_gia.ma_so_sv_gv }} — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ doc_gia.nguoi_dung.ho_ten }}</h1>
+    <p class="text-muted mb-0">MSSV/MSGV: <code>{{ doc_gia.ma_so_sv_gv }}</code></p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'reader_list' %}" class="btn btn-outline-secondary btn-sm">Quay lại danh sách</a>
+    {% if not is_inactive %}
+      <a href="{% url 'reader_update' doc_gia.pk %}" class="btn btn-primary btn-sm">Chỉnh sửa hồ sơ</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if is_inactive %}
+  <div class="alert alert-secondary" role="alert">
+    Tài khoản đang ở trạng thái <strong>Ngừng hoạt động</strong>. Hệ thống chỉ cho phép xem hồ sơ, không cho phép chỉnh sửa hoặc thao tác.
+  </div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold">Thông tin hồ sơ</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Tên đăng nhập</dt>
+          <dd class="col-sm-8"><code>{{ doc_gia.nguoi_dung.ten_dang_nhap }}</code></dd>
+
+          <dt class="col-sm-4">Loại độc giả</dt>
+          <dd class="col-sm-8">{{ doc_gia.loai_doc_gia }}</dd>
+
+          <dt class="col-sm-4">Khoa / Đơn vị</dt>
+          <dd class="col-sm-8">{{ doc_gia.khoa_don_vi }}</dd>
+
+          <dt class="col-sm-4">Số điện thoại</dt>
+          <dd class="col-sm-8">{{ doc_gia.nguoi_dung.so_dien_thoai|default:"Chưa cập nhật" }}</dd>
+
+          <dt class="col-sm-4">Trạng thái tài khoản</dt>
+          <dd class="col-sm-8">
+            <span class="fw-semibold">{{ doc_gia.nguoi_dung.trang_thai_tai_khoan }}</span>
+          </dd>
+
+          {% if doc_gia.ly_do_khoa %}
+            <dt class="col-sm-4">Lý do khóa quyền mượn</dt>
+            <dd class="col-sm-8 text-danger">{{ doc_gia.ly_do_khoa }}</dd>
+          {% endif %}
+
+          <dt class="col-sm-4">Điểm uy tín</dt>
+          <dd class="col-sm-8 fw-bold">{{ doc_gia.diem_uy_tin }} / 100</dd>
+
+          <dt class="col-sm-4">Ngày đặt lại điểm</dt>
+          <dd class="col-sm-8">{{ doc_gia.ngay_dat_lai_diem|date:"d/m/Y" }}</dd>
+
+          <dt class="col-sm-4">Ngày tạo tài khoản</dt>
+          <dd class="col-sm-8">{{ doc_gia.nguoi_dung.ngay_tao|date:"d/m/Y H:i" }}</dd>
+
+          <dt class="col-sm-4">Đăng nhập gần nhất</dt>
+          <dd class="col-sm-8">
+            {% if doc_gia.nguoi_dung.dang_nhap_gan_nhat %}
+              {{ doc_gia.nguoi_dung.dang_nhap_gan_nhat|date:"d/m/Y H:i" }}
+            {% else %}
+              Chưa đăng nhập
+            {% endif %}
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Khóa / Mở khóa quyền mượn</div>
+      <div class="card-body">
+        {% if is_inactive %}
+          <p class="text-muted small mb-0">Không khả dụng với tài khoản đã ngừng hoạt động.</p>
+        {% elif is_locked %}
+          <p class="small mb-3">
+            Điều kiện mở khóa: điểm uy tín lớn hơn 0 (hiện tại: <strong>{{ doc_gia.diem_uy_tin }}</strong>)
+            và không còn bồi thường chưa hoàn tất (hiện tại: <strong>{{ unpaid_comp_count }}</strong>).
+          </p>
+          <form method="post" action="{% url 'reader_unlock' doc_gia.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success">Mở khóa quyền mượn</button>
+          </form>
+        {% else %}
+          <form method="post" action="{% url 'reader_lock' doc_gia.pk %}" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+              <label for="{{ lock_form.ly_do_khoa.id_for_label }}" class="form-label">
+                {{ lock_form.ly_do_khoa.label }}
+              </label>
+              {{ lock_form.ly_do_khoa }}
+            </div>
+            <button type="submit" class="btn btn-warning">Khóa quyền mượn</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header bg-white fw-semibold">Cấp lại mật khẩu</div>
+      <div class="card-body">
+        {% if is_inactive %}
+          <p class="text-muted small mb-0">Không khả dụng với tài khoản đã ngừng hoạt động.</p>
+        {% else %}
+          <form method="post" action="{% url 'reader_reset_password' doc_gia.pk %}" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+              <label for="id_reader_reset_pw" class="form-label">{{ reset_form.mat_khau_moi.label }}</label>
+              <div class="input-group">
+                <input
+                  type="password"
+                  name="mat_khau_moi"
+                  id="id_reader_reset_pw"
+                  class="form-control"
+                  autocomplete="new-password"
+                  minlength="8"
+                  required
+                >
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary password-toggle"
+                  data-password-toggle="id_reader_reset_pw"
+                  aria-pressed="false"
+                >
+                  Hiện
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-outline-primary">Cấp lại mật khẩu</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

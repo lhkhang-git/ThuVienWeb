@@ -1,0 +1,87 @@
+{% extends "library/base.html" %}
+
+{% block title %}Gia hạn tài liệu — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Gia hạn tài liệu có minh chứng</h1>
+
+<search>
+  <form method="get" action="{% url 'renewal_lookup' %}" class="card card-body mb-4" aria-label="Tìm giao dịch cần gia hạn theo MSSV hoặc mã bản sao">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label for="id_q" class="form-label">MSSV/MSGV hoặc mã bản sao</label>
+        <input
+          type="search"
+          id="id_q"
+          name="q"
+          value="{{ q }}"
+          class="form-control"
+          placeholder="Ví dụ: 22110099 hoặc BS001..."
+          spellcheck="false"
+          autocapitalize="none"
+          autocorrect="off"
+          enterkeyhint="search"
+          required
+        >
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Tìm lượt đang mượn</button>
+        <a href="{% url 'renewal_lookup' %}" class="btn btn-outline-secondary">Làm mới</a>
+      </div>
+    </div>
+  </form>
+</search>
+
+{% for l in loans %}
+  <div class="card mb-3">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <strong>#{{ l.pk }} — {{ l.ban_sao.dau_tai_lieu.ten_tai_lieu }}</strong> (<code>{{ l.ban_sao_id }}</code>)
+      </div>
+      <div class="small text-muted">
+        Độc giả: {{ l.doc_gia.nguoi_dung.ho_ten }} (<code>{{ l.doc_gia.ma_so_sv_gv }}</code>) ·
+        Trạng thái TK: <strong>{{ l.doc_gia.nguoi_dung.trang_thai_tai_khoan }}</strong> ·
+        Hạn trả hiện tại: <strong>{{ l.han_tra|date:"d/m/Y" }}</strong>
+      </div>
+    </div>
+    <div class="card-body">
+      {% if l.doc_gia.nguoi_dung.trang_thai_tai_khoan != "Đang hoạt động" %}
+        <div class="alert alert-warning mb-0 small">Tài khoản đang khóa quyền mượn hoặc ngừng hoạt động — không đủ điều kiện gia hạn.</div>
+      {% elif l.han_tra < today %}
+        <div class="alert alert-danger mb-0 small">Tài liệu đã quá hạn — đề nghị độc giả trả sách.</div>
+      {% elif l.da_gia_han %}
+        <div class="alert alert-secondary mb-0 small">Lượt mượn này đã được gia hạn 1 lần ({{ l.so_ngay_gia_han }} ngày) — không thể gia hạn thêm.</div>
+      {% else %}
+        <div class="row g-3">
+          <div class="col-lg-6">
+            <form method="post" action="{% url 'renewal_approve' l.pk %}" class="border rounded p-3 h-100">
+              {% csrf_token %}
+              <h2 class="h6 text-success">Duyệt gia hạn</h2>
+              <div class="mb-2">
+                <label for="days_{{ l.pk }}" class="form-label small">{{ approve_form.so_ngay_gia_han.label }}</label>
+                <input type="number" id="days_{{ l.pk }}" name="so_ngay_gia_han" min="1" max="15" value="7" class="form-control" required>
+              </div>
+              <div class="mb-3">
+                <label for="reason_ok_{{ l.pk }}" class="form-label small">{{ approve_form.ly_do_gia_han.label }}</label>
+                <textarea id="reason_ok_{{ l.pk }}" name="ly_do_gia_han" rows="2" class="form-control" required></textarea>
+              </div>
+              <button type="submit" class="btn btn-success btn-sm">Duyệt gia hạn</button>
+            </form>
+          </div>
+          <div class="col-lg-6">
+            <form method="post" action="{% url 'renewal_reject' l.pk %}" class="border rounded p-3 h-100">
+              {% csrf_token %}
+              <h2 class="h6 text-danger">Từ chối gia hạn</h2>
+              <div class="mb-3">
+                <label for="reason_no_{{ l.pk }}" class="form-label small">{{ reject_form.ly_do_tu_choi.label }}</label>
+                <textarea id="reason_no_{{ l.pk }}" name="ly_do_tu_choi" rows="4" class="form-control" required></textarea>
+              </div>
+              <button type="submit" class="btn btn-outline-danger btn-sm">Từ chối gia hạn</button>
+            </form>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endfor %}
+{% endblock %}

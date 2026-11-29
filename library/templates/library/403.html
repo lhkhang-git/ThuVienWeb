@@ -1,0 +1,22 @@
+{% extends "library/base.html" %}
+
+{% block title %}Không có quyền truy cập — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="card border-danger mx-auto mt-4" style="max-inline-size: 34rem;">
+  <div class="card-body p-4 p-sm-5">
+    <h1 class="h4 text-danger mb-2 d-flex align-items-center gap-2">
+      <svg class="app-ic flex-shrink-0" width="22" height="22" aria-hidden="true"><use href="#ic-shield"></use></svg>
+      <span>Không có quyền truy cập (403)</span>
+    </h1>
+    <p class="mb-4">
+      Tài khoản của bạn hiện đang đăng nhập với vai trò
+      <strong>{{ current_role }}</strong> và không được phép thực hiện chức năng này.
+    </p>
+    <a href="{% url 'dashboard' %}" class="btn btn-primary">
+      <svg class="app-ic" width="16" height="16" aria-hidden="true"><use href="#ic-home"></use></svg>
+      <span>Quay về trang tổng quan</span>
+    </a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "library/base.html" %}
+
+{% block title %}Chi tiết lượt mượn #{{ loan.ma_lich_su }} — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Chi tiết lượt mượn #{{ loan.ma_lich_su }}</h1>
+  <a href="{% url 'my_loan_history' %}" class="btn btn-outline-secondary btn-sm">Quay lại lịch sử</a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-3">Tài liệu</dt>
+      <dd class="col-sm-9"><strong>{{ loan.ban_sao.dau_tai_lieu.ten_tai_lieu }}</strong> — {{ loan.ban_sao.dau_tai_lieu.tac_gia }}</dd>
+
+      <dt class="col-sm-3">Ngày mượn / Hạn trả</dt>
+      <dd class="col-sm-9">{{ loan.ngay_muon|date:"d/m/Y" }} → {{ loan.han_tra|date:"d/m/Y" }}</dd>
+
+      <dt class="col-sm-3">Ngày trả thực tế</dt>
+      <dd class="col-sm-9">{{ loan.ngay_tra_thuc_te|date:"d/m/Y"|default:"Chưa trả" }}</dd>
+
+      <dt class="col-sm-3">Trạng thái</dt>
+      <dd class="col-sm-9">{{ loan.trang_thai }}</dd>
+
+      <dt class="col-sm-3">Gia hạn</dt>
+      <dd class="col-sm-9">
+        {% if loan.da_gia_han %}
+          Đã gia hạn thêm {{ loan.so_ngay_gia_han }} ngày ({{ loan.ly_do_gia_han }})
+        {% else %}
+          Chưa gia hạn
+        {% endif %}
+      </dd>
+    </dl>
+  </div>
+</div>
+
+<h2 class="h5 mb-2">Vi phạm và bồi thường liên quan</h2>
+{% if violations %}
+  <div tabindex="0" role="region" aria-labelledby="loan-viol-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-bordered align-middle app-responsive-table">
+      <caption id="loan-viol-caption">Danh sách vi phạm của lượt mượn #{{ loan.ma_lich_su }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Loại vi phạm</th>
+          <th scope="col">Điểm trừ</th>
+          <th scope="col">Mô tả</th>
+          <th scope="col">Bồi thường</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in violations %}
+          <tr>
+            <th scope="row">{{ v.loai_vi_pham }}</th>
+            <td data-label="Điểm trừ">-{{ v.so_diem_tru }}</td>
+            <td data-label="Mô tả">{{ v.mo_ta|default:"—" }}</td>
+            <td data-label="Bồi thường">
+              {% if v.boi_thuong %}
+                {{ v.boi_thuong.hinh_thuc }}
+                {% if v.boi_thuong.so_tien %}({{ v.boi_thuong.so_tien }} đ){% endif %}
+                — <strong>{{ v.boi_thuong.trang_thai }}</strong>
+              {% else %}
+                Không có
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-success" role="status">Không phát sinh vi phạm hay bồi thường ở lượt mượn này.</div>
+{% endif %}
+{% endblock %}

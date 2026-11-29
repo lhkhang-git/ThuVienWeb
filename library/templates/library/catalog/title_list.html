@@ -1,0 +1,112 @@
+{% extends "library/base.html" %}
+
+{% block title %}Quản lý đầu tài liệu — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Quản lý đầu tài liệu</h1>
+  <a href="{% url 'title_create' %}" class="btn btn-primary">+ Thêm đầu tài liệu</a>
+</div>
+
+<search>
+  <form method="get" action="{% url 'title_list' %}" class="card card-body mb-4" aria-label="Tìm kiếm và lọc đầu tài liệu">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label for="id_ma" class="form-label">Mã đầu sách</label>
+        <input
+          type="text"
+          id="id_ma"
+          name="ma"
+          value="{{ ma }}"
+          class="form-control"
+          placeholder="VD: DTL001"
+          spellcheck="false"
+          autocapitalize="none"
+          autocorrect="off"
+        >
+      </div>
+      <div class="col-md-4">
+        <label for="id_q" class="form-label">Từ khóa (tên, tác giả, NXB, ISBN)</label>
+        <input
+          type="search"
+          id="id_q"
+          name="q"
+          value="{{ q }}"
+          class="form-control"
+          spellcheck="false"
+          autocapitalize="none"
+          autocorrect="off"
+          enterkeyhint="search"
+        >
+      </div>
+      <div class="col-md-2">
+        <label for="id_the_loai" class="form-label">Thể loại</label>
+        <input type="text" id="id_the_loai" name="the_loai" value="{{ the_loai }}" class="form-control">
+      </div>
+      <div class="col-md-2">
+        <label for="id_trang_thai" class="form-label">Lưu hành</label>
+        <select id="id_trang_thai" name="trang_thai" class="form-select">
+          <option value="">Tất cả</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if trang_thai == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Tìm</button>
+        <a href="{% url 'title_list' %}" class="btn btn-outline-secondary">Xóa lọc</a>
+      </div>
+    </div>
+  </form>
+</search>
+
+{% if page_obj.object_list %}
+  <div tabindex="0" role="region" aria-labelledby="titles-table-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-hover align-middle app-responsive-table">
+      <caption id="titles-table-caption">Danh mục đầu tài liệu ({{ page_obj.paginator.count }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">Mã đầu sách</th>
+          <th scope="col">Tên tài liệu</th>
+          <th scope="col">Tác giả</th>
+          <th scope="col">Thể loại</th>
+          <th scope="col">Bản sao</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in page_obj %}
+          <tr>
+            <th scope="row"><code>{{ item.ma_dau_tai_lieu }}</code></th>
+            <td data-label="Tên tài liệu">
+              <div class="d-flex align-items-center gap-2">
+                <span class="app-book-thumb app-cover-{{ item.cover_tone }}" aria-hidden="true">
+                  <svg class="app-ic" width="15" height="15"><use href="#{{ item.cover_icon }}"></use></svg>
+                </span>
+                <span class="fw-medium">{{ item.ten_tai_lieu }}</span>
+              </div>
+            </td>
+            <td data-label="Tác giả">{{ item.tac_gia }}</td>
+            <td data-label="Thể loại">{{ item.the_loai }}</td>
+            <td data-label="Bản sao">{{ item.tong_ban_sao }} ({{ item.so_kha_dung }} khả dụng)</td>
+            <td data-label="Trạng thái">
+              {% if item.trang_thai_luu_hanh == "Đang lưu hành" %}
+                <span class="badge text-bg-success">{{ item.trang_thai_luu_hanh }}</span>
+              {% else %}
+                <span class="badge text-bg-secondary">{{ item.trang_thai_luu_hanh }}</span>
+              {% endif %}
+            </td>
+            <td data-label="Thao tác">
+              <a href="{% url 'title_detail' item.pk %}" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "library/catalog/_pagination.html" %}
+{% else %}
+  <div class="alert alert-secondary" role="status">Không tìm thấy tài liệu phù hợp.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "library/base.html" %}
+
+{% block title %}Tiếp nhận trả sách — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Tiếp nhận trả sách</h1>
+  <a href="{% url 'compensation_list' %}" class="btn btn-outline-primary btn-sm">Danh sách bồi thường</a>
+</div>
+
+<search>
+  <form method="get" action="{% url 'return_lookup' %}" class="card card-body mb-4" aria-label="Tìm lượt đang mượn theo MSSV/MSGV hoặc mã bản sao">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label for="id_q" class="form-label">MSSV/MSGV, mã bản sao hoặc họ tên độc giả</label>
+        <input
+          type="search"
+          id="id_q"
+          name="q"
+          value="{{ q }}"
+          class="form-control"
+          placeholder="Ví dụ: 22110099 hoặc BS001..."
+          spellcheck="false"
+          autocapitalize="none"
+          autocorrect="off"
+          enterkeyhint="search"
+        >
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Tìm lượt đang mượn</button>
+        <a href="{% url 'return_lookup' %}" class="btn btn-outline-secondary">Tất cả đang mượn</a>
+      </div>
+    </div>
+  </form>
+</search>
+
+{% if loans %}
+  <div tabindex="0" role="region" aria-labelledby="return-loans-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-hover align-middle app-responsive-table">
+      <caption id="return-loans-caption">Các giao dịch đang mượn ({{ loans|length }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">Mã bản sao</th>
+          <th scope="col">Tên tài liệu</th>
+          <th scope="col">Độc giả</th>
+          <th scope="col">Ngày mượn</th>
+          <th scope="col">Hạn trả</th>
+          <th scope="col">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in loans %}
+          <tr>
+            <th scope="row"><code>{{ l.ban_sao_id }}</code></th>
+            <td data-label="Tên tài liệu">{{ l.ban_sao.dau_tai_lieu.ten_tai_lieu }}</td>
+            <td data-label="Độc giả">{{ l.doc_gia.nguoi_dung.ho_ten }} (<code>{{ l.doc_gia.ma_so_sv_gv }}</code>)</td>
+            <td data-label="Ngày mượn">{{ l.ngay_muon|date:"d/m/Y" }}</td>
+            <td data-label="Hạn trả">
+              {{ l.han_tra|date:"d/m/Y" }}
+              {% if l.han_tra < today %}
+                <span class="badge text-bg-danger">Quá hạn</span>
+              {% endif %}
+            </td>
+            <td data-label="Thao tác">
+              <a href="{% url 'return_process' l.pk %}" class="btn btn-sm btn-primary">Tiếp nhận trả</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-secondary" role="status">Không tìm thấy giao dịch đang mượn phù hợp.</div>
+{% endif %}
+{% endblock %}

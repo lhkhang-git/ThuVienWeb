@@ -1,0 +1,153 @@
+{% extends "library/base.html" %}
+
+{% block title %}Xác nhận giao sách đã đặt — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Xác nhận giao sách đã đặt</h1>
+
+<search>
+  <form method="get" action="{% url 'issue_lookup' %}" class="card card-body mb-4" aria-label="Tra cứu yêu cầu đặt giữ theo MSSV/MSGV">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label for="id_mssv" class="form-label">Mã số sinh viên / giảng viên (MSSV/MSGV)</label>
+        <input
+          type="search"
+          id="id_mssv"
+          name="mssv"
+          value="{{ mssv }}"
+          class="form-control"
+          placeholder="Nhập hoặc quét MSSV/MSGV (để trống để xem tất cả)..."
+          spellcheck="false"
+          autocapitalize="none"
+          autocorrect="off"
+          enterkeyhint="search"
+        >
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Tìm yêu cầu chờ lấy</button>
+        <a href="{% url 'issue_lookup' %}" class="btn btn-outline-secondary">Tất cả hàng chờ</a>
+      </div>
+    </div>
+  </form>
+</search>
+
+{% if reader %}
+  <div class="card card-body mb-3">
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+      <div>
+        <strong>{{ reader.nguoi_dung.ho_ten }}</strong> (<code>{{ reader.ma_so_sv_gv }}</code>) ·
+        {{ reader.loai_doc_gia }} · {{ reader.khoa_don_vi }}
+      </div>
+      <div>
+        Trạng thái: <strong>{{ reader.nguoi_dung.trang_thai_tai_khoan }}</strong> ·
+        Điểm uy tín: <strong>{{ reader.diem_uy_tin }}</strong>
+      </div>
+    </div>
+  </div>
+
+  {% if holds %}
+    <form method="post" action="{% url 'issue_confirm' reader.pk %}">
+      {% csrf_token %}
+      <div tabindex="0" role="region" aria-labelledby="issue-holds-caption" class="table-responsive app-table-wrapper mb-3">
+        <table class="table table-hover align-middle app-responsive-table">
+          <caption id="issue-holds-caption">Yêu cầu đặt giữ đang Chờ lấy của {{ reader.ma_so_sv_gv }} ({{ holds|length }})</caption>
+          <thead>
+            <tr>
+              <th scope="col">Chọn</th>
+              <th scope="col">Mã bản sao</th>
+              <th scope="col">Tên sách</th>
+              <th scope="col">Vị trí kệ</th>
+              <th scope="col">Hạn đến lấy</th>
+              <th scope="col">Ngoại lệ kệ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for h in holds %}
+              <tr>
+                <th scope="row">
+                  <div class="form-check m-0">
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      name="hold_ids"
+                      value="{{ h.pk }}"
+                      id="hold_{{ h.pk }}"
+                      checked
+                    >
+                    <label class="form-check-label small" for="hold_{{ h.pk }}">#{{ h.pk }}</label>
+                  </div>
+                </th>
+                <td data-label="Mã bản sao"><code>{{ h.ban_sao_id }}</code></td>
+                <td data-label="Tên sách">{{ h.dau_tai_lieu.ten_tai_lieu }}</td>
+                <td data-label="Vị trí kệ">{{ h.ban_sao.vi_tri_luu_tru }}</td>
+                <td data-label="Hạn đến lấy">
+                  {{ h.han_den_lay|date:"d/m/Y H:i" }}
+                  {% if h.han_den_lay < now %}<span class="badge text-bg-danger">Quá 24h</span>{% endif %}
+                </td>
+                <td data-label="Ngoại lệ kệ">
+                  <button
+                    type="submit"
+                    form="cancel-missing-{{ h.pk }}"
+                    class="btn btn-sm btn-outline-warning text-dark"
+                  >
+                    Không có trên kệ
+                  </button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <button type="submit" class="btn btn-success">Xác nhận giao sách</button>
+    </form>
+
+    {% for h in holds %}
+      <form id="cancel-missing-{{ h.pk }}" method="post" action="{% url 'issue_cancel_missing' h.pk %}" class="d-none">
+        {% csrf_token %}
+      </form>
+    {% endfor %}
+  {% endif %}
+{% elif not mssv %}
+  {% if all_pending_holds %}
+    <div tabindex="0" role="region" aria-labelledby="all-pending-holds-caption" class="table-responsive app-table-wrapper">
+      <table class="table table-hover align-middle app-responsive-table">
+        <caption id="all-pending-holds-caption">Danh sách tất cả yêu cầu đặt giữ đang Chờ lấy ({{ all_pending_holds|length }})</caption>
+        <thead>
+          <tr>
+            <th scope="col">Độc giả</th>
+            <th scope="col">Mã bản sao</th>
+            <th scope="col">Tên sách</th>
+            <th scope="col">Vị trí kệ</th>
+            <th scope="col">Hạn đến lấy</th>
+            <th scope="col">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in all_pending_holds %}
+            <tr>
+              <th scope="row">
+                {{ h.doc_gia.nguoi_dung.ho_ten }} (<code>{{ h.doc_gia.ma_so_sv_gv }}</code>)
+                {% if h.doc_gia.nguoi_dung.trang_thai_tai_khoan != "Đang hoạt động" %}
+                  <span class="badge text-bg-warning text-dark">{{ h.doc_gia.nguoi_dung.trang_thai_tai_khoan }}</span>
+                {% endif %}
+              </th>
+              <td data-label="Mã bản sao"><code>{{ h.ban_sao_id }}</code></td>
+              <td data-label="Tên sách">{{ h.dau_tai_lieu.ten_tai_lieu }}</td>
+              <td data-label="Vị trí kệ">{{ h.ban_sao.vi_tri_luu_tru }}</td>
+              <td data-label="Hạn đến lấy">
+                {{ h.han_den_lay|date:"d/m/Y H:i" }}
+                {% if h.han_den_lay < now %}<span class="badge text-bg-danger">Quá 24h</span>{% endif %}
+              </td>
+              <td data-label="Thao tác">
+                <a href="{% url 'issue_lookup' %}?mssv={{ h.doc_gia.ma_so_sv_gv|urlencode }}" class="btn btn-sm btn-primary">Xử lý giao</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-secondary" role="status">Hiện chưa có yêu cầu đặt giữ nào đang chờ lấy.</div>
+  {% endif %}
+{% endif %}
+{% endblock %}

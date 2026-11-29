@@ -1,0 +1,291 @@
+{% extends "library/base.html" %}
+
+{% block title %}Tổng quan — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="app-hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="mb-1">Xin chào, {{ current_user.ho_ten }}</h1>
+    <p class="text-muted mb-0">
+      Tên đăng nhập: <code>{{ current_user.ten_dang_nhap }}</code> ·
+      Vai trò: <strong>{{ current_role }}</strong> ·
+      Trạng thái: <strong>{{ current_user.trang_thai_tai_khoan }}</strong>
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'change_password' %}" class="btn btn-outline-primary btn-sm">
+      <svg class="app-ic" width="16" height="16" aria-hidden="true"><use href="#ic-key"></use></svg>
+      <span>Đổi mật khẩu</span>
+    </a>
+  </div>
+</div>
+
+{% if is_reader_user %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card app-kpi-card h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-1">Nhóm độc giả</div>
+          <div class="fs-4 fw-bold app-kpi-value">{{ doc_gia.loai_doc_gia }}</div>
+          <div class="small text-muted mt-1">{{ doc_gia.khoa_don_vi }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card app-kpi-card h-100">
+        <div class="card-body">
+          <label for="reader-score-progress" class="text-muted small d-block mb-1">Điểm uy tín hiện tại</label>
+          <div class="fs-4 fw-bold app-kpi-value {% if doc_gia.diem_uy_tin == 0 %}text-danger{% else %}text-success{% endif %} mb-2">
+            {{ doc_gia.diem_uy_tin }} / 100
+          </div>
+          <progress id="reader-score-progress" class="app-progress mb-1" max="100" value="{{ doc_gia.diem_uy_tin }}"></progress>
+          <div class="small text-muted">Đặt lại gần nhất: {{ doc_gia.ngay_dat_lai_diem|date:"d/m/Y" }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card app-kpi-card h-100">
+        <div class="card-body">
+          <label for="reader-quota-progress" class="text-muted small d-block mb-1">Hạn mức đã dùng</label>
+          <div class="fs-4 fw-bold app-kpi-value mb-2">{{ active_usage }} / {{ han_muc_muon }} sách</div>
+          <progress id="reader-quota-progress" class="app-progress mb-1" max="{{ han_muc_muon }}" value="{{ active_usage }}"></progress>
+          <div class="small text-muted">
+            Đang mượn {{ active_loans_count }} · Chờ lấy {{ active_holds_count }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card app-action-card h-100">
+        <div class="card-body d-flex flex-column">
+          <h2 class="h5 app-heading-icon mb-2">
+            <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#ic-search"></use></svg>
+            <span>Tra cứu &amp; Đặt mượn online</span>
+          </h2>
+          <p class="text-muted small flex-grow-1">Tìm đầu sách đang lưu hành, đặt giữ bản sao 24 giờ hoặc đăng ký nhận thông báo khi sách khả dụng trở lại.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'catalog_search' %}" class="btn btn-primary btn-sm">Tra cứu sách</a>
+            <a href="{% url 'my_holds' %}" class="btn btn-outline-primary btn-sm">Đặt giữ của tôi</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card app-action-card h-100">
+        <div class="card-body d-flex flex-column">
+          <h2 class="h5 app-heading-icon mb-2">
+            <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#ic-history"></use></svg>
+            <span>Lịch sử mượn – trả &amp; Thông báo</span>
+          </h2>
+          <p class="text-muted small flex-grow-1">Theo dõi sách đang mượn, hạn trả, điểm uy tín, lịch sử vi phạm và thông báo từ thư viện.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'my_loan_history' %}" class="btn btn-primary btn-sm">Lịch sử mượn – trả</a>
+            <a href="{% url 'my_notifications' %}" class="btn btn-outline-primary btn-sm">Thông báo</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% else %}
+  {% if stats %}
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="card app-kpi-card h-100">
+          <div class="card-body">
+            <div class="text-muted small">Đầu sách lưu hành</div>
+            <div class="fs-3 fw-bold app-kpi-value">{{ stats.titles_active }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card app-kpi-card h-100">
+          <div class="card-body">
+            <div class="text-muted small">Bản sao khả dụng</div>
+            <div class="fs-3 fw-bold app-kpi-value text-success">{{ stats.copies_available }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card app-kpi-card h-100">
+          <div class="card-body">
+            <div class="text-muted small">Đang mượn</div>
+            <div class="fs-3 fw-bold app-kpi-value">{{ stats.active_loans }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card app-kpi-card h-100">
+          <div class="card-body">
+            <div class="text-muted small">Chờ lấy tại quầy</div>
+            <div class="fs-3 fw-bold app-kpi-value">{{ stats.pending_holds }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="row g-3">
+    {% if can_search_catalog %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card app-action-card h-100">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5 app-heading-icon">
+              <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#ic-search"></use></svg>
+              <span>Tra cứu hỗ trợ độc giả</span>
+            </h2>
+            <p class="text-muted small flex-grow-1">
+              Tra cứu đầu tài liệu, kiểm tra bản sao khả dụng, mã bản sao và vị trí kệ tại quầy.
+            </p>
+            <div>
+              <a href="{% url 'catalog_search' %}" class="btn btn-primary btn-sm">Mở tra cứu sách</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if can_circulation %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card app-action-card h-100">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5 app-heading-icon">
+              <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#ic-checkout"></use></svg>
+              <span>Giao &amp; Trả sách tại quầy</span>
+            </h2>
+            <p class="text-muted small flex-grow-1">
+              Xác nhận giao sách đặt giữ 24 giờ, tiếp nhận trả sách, xử lý vi phạm và gia hạn.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="{% url 'issue_lookup' %}" class="btn btn-primary btn-sm">Giao sách</a>
+              <a href="{% url 'return_lookup' %}" class="btn btn-outline-primary btn-sm">Trả sách</a>
+              <a href="{% url 'renewal_lookup' %}" class="btn btn-outline-secondary btn-sm">Gia hạn</a>
+              <a href="{% url 'compensation_list' %}" class="btn btn-outline-secondary btn-sm">Bồi thường</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if can_manage_catalog %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card app-action-card h-100">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5 app-heading-icon">
+              <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#ic-layers"></use></svg>
+              <span>Quản lý đầu tài liệu</span>
+            </h2>
+            <p class="text-muted small flex-grow-1">
+              Thêm đầu tài liệu mới, cập nhật thông tin mô tả, tìm kiếm đa tiêu chí và ngừng lưu hành.
+            </p>
+            <div class="d-flex gap-2">
+              <a href="{% url 'title_list' %}" class="btn btn-primary btn-sm">Danh sách đầu sách</a>
+              <a href="{% url 'title_create' %}" class="btn btn-outline-primary btn-sm">Thêm đầu sách</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="card app-action-card h-100">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5 app-heading-icon">
+              <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#ic-copy"></use></svg>
+              <span>Quản lý bản sao tài liệu</span>
+            </h2>
+            <p class="text-muted small flex-grow-1">
+              Tra cứu bản sao theo 7 trạng thái và vị trí kệ, cập nhật trạng thái hoặc thu hồi bản sao.
+            </p>
+            <div>
+              <a href="{% url 'copy_list' %}" class="btn btn-primary btn-sm">Danh sách bản sao</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if can_manage_readers %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card app-action-card h-100">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5 app-heading-icon">
+              <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#ic-reader"></use></svg>
+              <span>Quản lý tài khoản độc giả</span>
+            </h2>
+            <p class="text-muted small flex-grow-1">
+              Tạo tài khoản cho sinh viên/giảng viên tại quầy, cập nhật hồ sơ, khóa/mở khóa quyền mượn và cấp lại mật khẩu.
+            </p>
+            <div class="d-flex gap-2">
+              <a href="{% url 'reader_list' %}" class="btn btn-primary btn-sm">Danh sách độc giả</a>
+              <a href="{% url 'reader_create' %}" class="btn btn-outline-primary btn-sm">Tạo tài khoản</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if is_admin_user %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card app-action-card h-100">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5 app-heading-icon">
+              <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#ic-staff"></use></svg>
+              <span>Quản lý tài khoản nhân viên</span>
+            </h2>
+            <p class="text-muted small flex-grow-1">
+              Tạo tài khoản nhân viên, đổi vai trò, vô hiệu hóa tài khoản và cấp lại mật khẩu.
+            </p>
+            <div class="d-flex gap-2">
+              <a href="{% url 'staff_list' %}" class="btn btn-primary btn-sm">Danh sách nhân viên</a>
+              <a href="{% url 'staff_create' %}" class="btn btn-outline-primary btn-sm">Thêm nhân viên</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="card app-action-card h-100">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5 app-heading-icon">
+              <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#ic-shield"></use></svg>
+              <span>Phân quyền theo vai trò</span>
+            </h2>
+            <p class="text-muted small flex-grow-1">
+              Tra cứu quyền hạn được cấp và các hạn chế đối với từng vai trò trong hệ thống.
+            </p>
+            <div>
+              <a href="{% url 'role_matrix' %}" class="btn btn-outline-primary btn-sm">Xem bảng phân quyền</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if can_inventory or can_reports %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card app-action-card h-100">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5 app-heading-icon">
+              <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#ic-clipboard"></use></svg>
+              <span>Kiểm kê &amp; Báo cáo thống kê</span>
+            </h2>
+            <p class="text-muted small flex-grow-1">
+              Lập biên bản kiểm kê kho và xem báo cáo thống kê theo phân quyền.
+            </p>
+            <div class="d-flex gap-2">
+              {% if can_inventory %}
+                <a href="{% url 'inventory_list' %}" class="btn btn-primary btn-sm">Kiểm kê</a>
+              {% endif %}
+              {% if can_reports %}
+                <a href="{% url 'reports' %}" class="btn btn-outline-primary btn-sm">Báo cáo</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

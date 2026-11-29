@@ -1,0 +1,84 @@
+{% extends "library/base.html" %}
+
+{% block title %}Quản lý tài khoản độc giả — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Quản lý tài khoản độc giả</h1>
+  <a href="{% url 'reader_create' %}" class="btn btn-primary">+ Tạo tài khoản độc giả</a>
+</div>
+
+<form method="get" class="card card-body mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label for="id_q" class="form-label">Từ khóa (MSSV/MSGV hoặc họ tên)</label>
+      <input
+        type="search"
+        id="id_q"
+        name="q"
+        value="{{ q }}"
+        class="form-control"
+        placeholder="Nhập MSSV, MSGV hoặc họ tên..."
+        enterkeyhint="search"
+      >
+    </div>
+    <div class="col-md-4">
+      <label for="id_trang_thai" class="form-label">Trạng thái tài khoản</label>
+      <select id="id_trang_thai" name="trang_thai" class="form-select">
+        <option value="">Tất cả trạng thái</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-outline-primary">Tìm kiếm</button>
+      <a href="{% url 'reader_list' %}" class="btn btn-outline-secondary">Đặt lại</a>
+    </div>
+  </div>
+</form>
+
+{% if readers %}
+  <div tabindex="0" role="region" aria-labelledby="readers-table-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-hover align-middle app-responsive-table">
+      <caption id="readers-table-caption">Danh sách tài khoản độc giả ({{ readers|length }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">MSSV/MSGV</th>
+          <th scope="col">Họ tên</th>
+          <th scope="col">Loại</th>
+          <th scope="col">Khoa / Đơn vị</th>
+          <th scope="col">Điểm uy tín</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in readers %}
+          <tr>
+            <th scope="row">{{ r.ma_so_sv_gv }}</th>
+            <td data-label="Họ tên">{{ r.nguoi_dung.ho_ten }}</td>
+            <td data-label="Loại">{{ r.loai_doc_gia }}</td>
+            <td data-label="Khoa / Đơn vị">{{ r.khoa_don_vi }}</td>
+            <td data-label="Điểm uy tín">{{ r.diem_uy_tin }}</td>
+            <td data-label="Trạng thái">
+              {% if r.nguoi_dung.trang_thai_tai_khoan == "Đang hoạt động" %}
+                <span class="badge text-bg-success">{{ r.nguoi_dung.trang_thai_tai_khoan }}</span>
+              {% elif r.nguoi_dung.trang_thai_tai_khoan == "Khóa quyền mượn" %}
+                <span class="badge text-bg-warning">{{ r.nguoi_dung.trang_thai_tai_khoan }}</span>
+              {% else %}
+                <span class="badge text-bg-secondary">{{ r.nguoi_dung.trang_thai_tai_khoan }}</span>
+              {% endif %}
+            </td>
+            <td data-label="Thao tác">
+              <a href="{% url 'reader_detail' r.pk %}" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-secondary" role="status">Không tìm thấy độc giả phù hợp.</div>
+{% endif %}
+{% endblock %}

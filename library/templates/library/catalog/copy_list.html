@@ -1,0 +1,100 @@
+{% extends "library/base.html" %}
+
+{% block title %}Quản lý bản sao tài liệu — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Tìm kiếm và quản lý bản sao</h1>
+  <a href="{% url 'title_list' %}" class="btn btn-outline-primary btn-sm">Chọn đầu sách để thêm bản sao</a>
+</div>
+
+<search>
+  <form method="get" action="{% url 'copy_list' %}" class="card card-body mb-4" aria-label="Tìm kiếm và lọc bản sao tài liệu">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label for="id_ma_ban_sao" class="form-label">Mã bản sao</label>
+        <input
+          type="text"
+          id="id_ma_ban_sao"
+          name="ma_ban_sao"
+          value="{{ ma_ban_sao }}"
+          class="form-control"
+          placeholder="VD: BS001"
+          spellcheck="false"
+          autocapitalize="none"
+          autocorrect="off"
+        >
+      </div>
+      <div class="col-md-2">
+        <label for="id_ma_dau_tai_lieu" class="form-label">Mã đầu sách</label>
+        <input
+          type="text"
+          id="id_ma_dau_tai_lieu"
+          name="ma_dau_tai_lieu"
+          value="{{ ma_dau_tai_lieu }}"
+          class="form-control"
+          placeholder="VD: DTL001"
+          spellcheck="false"
+          autocapitalize="none"
+          autocorrect="off"
+        >
+      </div>
+      <div class="col-md-3">
+        <label for="id_trang_thai" class="form-label">Trạng thái bản sao</label>
+        <select id="id_trang_thai" name="trang_thai" class="form-select">
+          <option value="">Tất cả trạng thái</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if trang_thai == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="id_vi_tri" class="form-label">Vị trí lưu trữ</label>
+        <input type="text" id="id_vi_tri" name="vi_tri" value="{{ vi_tri }}" class="form-control" placeholder="VD: Kệ A1">
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">Tìm</button>
+        <a href="{% url 'copy_list' %}" class="btn btn-outline-secondary">Xóa lọc</a>
+      </div>
+    </div>
+  </form>
+</search>
+
+{% if page_obj.object_list %}
+  <div tabindex="0" role="region" aria-labelledby="copies-table-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-hover align-middle app-responsive-table">
+      <caption id="copies-table-caption">Danh sách bản sao tài liệu ({{ page_obj.paginator.count }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">Mã bản sao</th>
+          <th scope="col">Đầu tài liệu</th>
+          <th scope="col">Vị trí lưu trữ</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Ngày nhập</th>
+          <th scope="col">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cp in page_obj %}
+          <tr>
+            <th scope="row"><code>{{ cp.ma_ban_sao }}</code></th>
+            <td data-label="Đầu tài liệu">
+              <a href="{% url 'title_detail' cp.dau_tai_lieu_id %}">{{ cp.dau_tai_lieu.ten_tai_lieu }}</a>
+              <span class="text-muted small">({{ cp.dau_tai_lieu_id }})</span>
+            </td>
+            <td data-label="Vị trí lưu trữ">{{ cp.vi_tri_luu_tru }}</td>
+            <td data-label="Trạng thái">{{ cp.trang_thai }}</td>
+            <td data-label="Ngày nhập">{{ cp.ngay_nhap|date:"d/m/Y" }}</td>
+            <td data-label="Thao tác">
+              <a href="{% url 'copy_update' cp.pk %}" class="btn btn-sm btn-outline-primary">Chi tiết / Sửa</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "library/catalog/_pagination.html" %}
+{% else %}
+  <div class="alert alert-secondary" role="status">Không tìm thấy bản sao tài liệu.</div>
+{% endif %}
+{% endblock %}

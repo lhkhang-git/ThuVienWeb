@@ -1,0 +1,89 @@
+{% extends "library/base.html" %}
+
+{% block title %}
+  {% if is_staff_portal %}Đăng nhập Nhân viên{% else %}Đăng nhập Độc giả{% endif %} — Thư viện Đại học
+{% endblock %}
+
+{% block guest_content %}
+<div class="app-auth-wrap">
+  <div class="app-auth-card">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 p-sm-5">
+        <div class="app-portal-switch mb-4" aria-label="Chọn cổng đăng nhập">
+          <a
+            href="{% url 'reader_login' %}"
+            class="app-portal-tab"
+            {% if not is_staff_portal %}aria-current="page"{% endif %}
+          >
+            Cổng Độc giả
+          </a>
+          <a
+            href="{% url 'staff_login' %}"
+            class="app-portal-tab"
+            {% if is_staff_portal %}aria-current="page"{% endif %}
+          >
+            Cổng Nhân viên
+          </a>
+        </div>
+
+        <h1 class="h4 mb-1">
+          {% if is_staff_portal %}
+            Đăng nhập cổng Nhân viên
+          {% else %}
+            Đăng nhập cổng Độc giả
+          {% endif %}
+        </h1>
+        <p class="text-muted small mb-4">
+          {% if is_staff_portal %}
+            Dành cho Thủ thư, Quản lý thư viện và Quản trị viên.
+          {% else %}
+            Đăng nhập bằng MSSV hoặc MSGV và mật khẩu do Thủ thư cấp.
+          {% endif %}
+        </p>
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if next_url %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+          {% endif %}
+
+          <div class="mb-3">
+            <label for="{{ form.ten_dang_nhap.id_for_label }}" class="form-label fw-medium">
+              {{ form.ten_dang_nhap.label }}
+            </label>
+            {{ form.ten_dang_nhap }}
+            {% if form.ten_dang_nhap.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ form.ten_dang_nhap.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.mat_khau.id_for_label }}" class="form-label fw-medium">
+              {{ form.mat_khau.label }}
+            </label>
+            <div class="input-group">
+              {{ form.mat_khau }}
+              <button
+                type="button"
+                class="btn btn-outline-secondary password-toggle"
+                data-password-toggle="{{ form.mat_khau.id_for_label }}"
+                aria-pressed="false"
+                aria-label="Hiện mật khẩu"
+              >
+                Hiện
+              </button>
+            </div>
+            {% if form.mat_khau.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ form.mat_khau.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary btn-lg fs-6">Đăng nhập</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

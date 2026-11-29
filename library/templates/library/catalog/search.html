@@ -1,0 +1,95 @@
+{% extends "library/base.html" %}
+
+{% block title %}Tra cứu sách — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Tra cứu sách in</h1>
+  {% if can_manage_catalog %}
+    <a href="{% url 'title_list' %}" class="btn btn-outline-primary btn-sm">Quản lý danh mục đầu sách</a>
+  {% endif %}
+</div>
+
+<search>
+  <form method="get" action="{% url 'catalog_search' %}" class="card card-body mb-4" aria-label="Tìm kiếm đầu tài liệu">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label for="id_q" class="form-label">Từ khóa (tên sách, tác giả, thể loại, nhà xuất bản)</label>
+        <input
+          type="search"
+          id="id_q"
+          name="q"
+          value="{{ q }}"
+          class="form-control"
+          placeholder="Nhập tên sách, tác giả hoặc nhà xuất bản..."
+          spellcheck="false"
+          autocapitalize="none"
+          autocorrect="off"
+          enterkeyhint="search"
+        >
+      </div>
+      <div class="col-md-4">
+        <label for="id_the_loai" class="form-label">Thể loại</label>
+        <select id="id_the_loai" name="the_loai" class="form-select">
+          <option value="">Tất cả thể loại</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if the_loai == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+        <a href="{% url 'catalog_search' %}" class="btn btn-outline-secondary">Đặt lại</a>
+      </div>
+    </div>
+  </form>
+</search>
+
+{% if page_obj.object_list %}
+  <p class="text-muted small mb-3">Kết quả đầu tài liệu đang lưu hành ({{ page_obj.paginator.count }})</p>
+  <div class="row g-3 app-book-grid mb-3">
+    {% for item in page_obj %}
+      <div class="col-sm-6 col-xl-4">
+        <article class="card app-book-card h-100">
+          <a href="{% url 'catalog_detail' item.pk %}" class="app-book-stage" aria-hidden="true" tabindex="-1">
+            <div class="app-book-cover app-cover-{{ item.cover_tone }}">
+              <span class="app-book-cover-title">{{ item.ten_tai_lieu }}</span>
+              <span class="app-book-cover-footer">
+                <span class="app-book-cover-code">{{ item.ma_dau_tai_lieu }}</span>
+                <svg class="app-ic" width="20" height="20" aria-hidden="true"><use href="#{{ item.cover_icon }}"></use></svg>
+              </span>
+            </div>
+          </a>
+          <div class="card-body d-flex flex-column">
+            <div class="app-book-category mb-1">
+              <svg class="app-ic" width="14" height="14" aria-hidden="true"><use href="#{{ item.cover_icon }}"></use></svg>
+              <span>{{ item.the_loai }}</span>
+            </div>
+            <h2 class="h6 app-book-title mb-1">
+              <a href="{% url 'catalog_detail' item.pk %}" class="text-decoration-none">{{ item.ten_tai_lieu }}</a>
+            </h2>
+            <p class="text-muted small mb-3 flex-grow-1">{{ item.tac_gia }} · {{ item.nha_xuat_ban }}</p>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+              <div>
+                {% if item.so_kha_dung > 0 %}
+                  <span class="badge text-bg-success">{{ item.so_kha_dung }} khả dụng</span>
+                {% elif item.so_chi_doc > 0 %}
+                  <span class="badge text-bg-info">Chỉ đọc tại thư viện ({{ item.so_chi_doc }})</span>
+                {% else %}
+                  <span class="badge text-bg-secondary">Hết bản sao khả dụng</span>
+                {% endif %}
+              </div>
+              <a href="{% url 'catalog_detail' item.pk %}" class="btn btn-sm btn-outline-primary">Xem chi tiết</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    {% endfor %}
+  </div>
+  {% include "library/catalog/_pagination.html" %}
+{% else %}
+  <div class="alert alert-secondary" role="status">
+    Không tìm thấy kết quả phù hợp. Thử đổi từ khóa hoặc chọn thể loại khác.
+  </div>
+{% endif %}
+{% endblock %}

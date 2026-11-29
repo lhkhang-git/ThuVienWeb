@@ -1,0 +1,78 @@
+{% extends "library/base.html" %}
+
+{% block title %}Kiểm kê tài liệu — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Kiểm kê tài liệu kho</h1>
+
+<div class="card mb-4">
+  <div class="card-header bg-white fw-semibold">Khởi tạo đợt kiểm kê mới</div>
+  <div class="card-body">
+    <form method="post" action="{% url 'inventory_start' %}">
+      {% csrf_token %}
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6 mb-2">{{ start_form.loai_kiem_ke.label }}</legend>
+        <div class="d-flex flex-wrap gap-3">
+          {% for choice in start_form.loai_kiem_ke %}
+            <div class="form-check">
+              {{ choice.tag }}
+              <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+            </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="row g-2 align-items-end">
+        <div class="col-md-8">
+          <label for="{{ start_form.pham_vi.id_for_label }}" class="form-label">{{ start_form.pham_vi.label }}</label>
+          {{ start_form.pham_vi }}
+        </div>
+        <div class="col-md-4">
+          <button type="submit" class="btn btn-primary w-100">Bắt đầu kiểm kê</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if audits %}
+  <div tabindex="0" role="region" aria-labelledby="audits-caption" class="table-responsive app-table-wrapper">
+    <table class="table table-hover align-middle app-responsive-table">
+      <caption id="audits-caption">Các đợt kiểm kê ({{ audits|length }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">Mã biên bản</th>
+          <th scope="col">Loại &amp; Phạm vi</th>
+          <th scope="col">Người thực hiện</th>
+          <th scope="col">Thời điểm</th>
+          <th scope="col">Kết quả (Tổng / Khớp / Thất lạc / Sai lệch)</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Mở</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in audits %}
+          <tr>
+            <th scope="row">#{{ a.pk }}</th>
+            <td data-label="Loại &amp; Phạm vi">{{ a.loai_kiem_ke }} — {{ a.pham_vi }}</td>
+            <td data-label="Người thực hiện">{{ a.nhan_vien.nguoi_dung.ho_ten }}</td>
+            <td data-label="Thời điểm">{{ a.ngay_kiem_ke|date:"d/m/Y H:i" }}</td>
+            <td data-label="Kết quả">{{ a.tong_so_kiem }} / {{ a.so_khop }} / {{ a.so_that_lac }} / {{ a.so_sai_lech }}</td>
+            <td data-label="Trạng thái">
+              {% if a.trang_thai == "Đang kiểm kê" %}
+                <span class="badge text-bg-warning">Đang kiểm kê</span>
+              {% else %}
+                <span class="badge text-bg-success">Đã lập biên bản</span>
+              {% endif %}
+            </td>
+            <td data-label="Mở">
+              <a href="{% url 'inventory_session' a.pk %}" class="btn btn-sm btn-outline-primary">Xem / Tiếp tục</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-secondary" role="status">Chưa có đợt kiểm kê nào.</div>
+{% endif %}
+{% endblock %}
